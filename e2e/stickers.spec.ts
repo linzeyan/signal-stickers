@@ -196,6 +196,31 @@ test("a wrong link says what a right one looks like, and a missing pack says so"
   await expect(page.getByRole("button", { name: "讀取" })).toBeEnabled();
 });
 
+test("fb20261226b: pictures that were cleared do not hold up the next one", async ({ page }) => {
+  await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(4000, 3000);
+    canvas.getContext("2d")!.fillRect(0, 0, 2000, 3000);
+    const photo = await canvas.convertToBlob({ type: "image/jpeg" });
+    const transfer = new DataTransfer();
+    for (let i = 0; i < 80; i++) transfer.items.add(new File([photo], `${i}.jpg`));
+    const input = document.querySelector<HTMLInputElement>("#files")!;
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.getByRole("button", { name: "全部清掉" }).click();
+  await choose(page, fixture("badge.png"));
+  await expect(page.locator('#sheet li[data-status="done"]')).toHaveCount(1, { timeout: 2500 });
+});
+
+test("an animated WebP keeps its length, or says which browser to use", async ({ page }) => {
+  await choose(page, fixture("ball.webp"));
+  if (await page.evaluate(() => "ImageDecoder" in window)) {
+    const { bytes } = await download(page);
+    expect(animationOf(bytes).seconds).toBeCloseTo(2, 1);
+    expect(animationOf(bytes).frames).toBeGreaterThan(5);
+  } else await expect(page.locator("#sheet")).toContainText("這個瀏覽器只會讀 GIF 動畫");
+});
+
 test("one broken file does not hold up the rest", async ({ page }) => {
   await choose(
     page,

@@ -146,7 +146,10 @@ function append(item: Item) {
 }
 
 async function read(item: Item, file: Blob | Promise<Blob>) {
-  await loadItem(item, file);
+  const wanted = margin.checked;
+  await loadItem(item, file, wanted);
+  if (!tiles.has(item.id)) return remove(item);
+  if (wanted !== margin.checked) invalidate(item);
   if (item.poster && item.onLoad) crops[item.onLoad]!(item);
   paint(item);
   pump();

@@ -1,7 +1,9 @@
 import { crc32 } from "node:zlib";
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { ApngEncoder } from "../src/apng";
 import { Histogram } from "../src/palette";
+import { frameSeconds } from "../src/source-native";
 import { decodeIndexed } from "./png";
 
 const SIDE = 24;
@@ -70,4 +72,13 @@ test("every chunk has a valid checksum", async () => {
     expect(view.getUint32(end)).toBe(crc32(bytes.subarray(at + 4, end)));
     at = end + 4;
   }
+});
+
+test("the length of every frame is read from the file, without decoding the pictures", async () => {
+  const { bytes } = await encode([0, 5, 10].map((x) => square(x, RED)));
+  expect(frameSeconds(bytes.buffer, "image/png")).toEqual([0.1, 0.1, 0.1]);
+  const webp = Uint8Array.from(readFileSync("e2e/fixtures/ball.webp"));
+  const seconds = frameSeconds(webp.buffer, "image/webp");
+  expect(seconds.length).toBeGreaterThan(5);
+  expect(seconds.reduce((sum, value) => sum + value)).toBeCloseTo(2, 5);
 });

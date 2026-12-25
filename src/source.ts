@@ -17,6 +17,8 @@ export const loadPart = <T>(part: Promise<T>): Promise<T> =>
 
 export type Kind = "gif" | "tgs" | "webm" | "animated-png" | "animated-webp" | "image";
 
+const HEAD = 1 << 20;
+
 const starts = (bytes: Uint8Array, text: string, at = 0) =>
   [...text].every((letter, i) => bytes[at + i] === letter.charCodeAt(0));
 
@@ -62,12 +64,10 @@ async function openImage(file: Blob): Promise<Source> {
 }
 
 export async function openSource(file: Blob): Promise<Source> {
-  const buffer = await file.arrayBuffer();
-  const kind = kindOf(new Uint8Array(buffer));
+  const kind = kindOf(new Uint8Array(await file.slice(0, HEAD).arrayBuffer()));
   if (kind === "gif") {
     const { openGif } = await loadPart(import("./source-gif"));
-    const gif = openGif(buffer);
-    return gif.animated ? gif : openImage(file);
+    return openGif(await file.arrayBuffer()) ?? openImage(file);
   }
   if (kind === "tgs") {
     const { openTgs } = await loadPart(import("./source-tgs"));
@@ -79,6 +79,7 @@ export async function openSource(file: Blob): Promise<Source> {
   }
   if (kind === "animated-png" || kind === "animated-webp") {
     const { openAnimatedImage } = await loadPart(import("./source-native"));
+    const buffer = await file.arrayBuffer();
     return openAnimatedImage(buffer, kind === "animated-png" ? "image/png" : "image/webp");
   }
   return openImage(file);

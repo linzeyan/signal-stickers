@@ -62,16 +62,27 @@ function fail(item: Item, error: unknown): void {
   item.error = messageOf(error);
 }
 
-export async function loadItem(item: Item, file: Blob | Promise<Blob>): Promise<void> {
+function finish(item: Item, encoded: Encoded): void {
+  item.result = { ...encoded, url: URL.createObjectURL(encoded.blob) };
+  item.status = "done";
+}
+
+export async function loadItem(
+  item: Item,
+  file: Blob | Promise<Blob>,
+  margin: boolean,
+): Promise<void> {
+  const { signal } = (item.making = new AbortController());
   try {
     item.file = await file;
-    const opened = await open(item.file, POSTER_SIDE);
+    const { still, ...opened } = await open(item.file, POSTER_SIDE, margin, signal);
     Object.assign(item, opened);
     item.length = Math.min(opened.duration, MAX_SECONDS);
     item.crop = fullRect(opened);
     item.status = "ready";
+    if (still) finish(item, still);
   } catch (error) {
-    fail(item, error);
+    if (!signal.aborted) fail(item, error);
   }
 }
 
@@ -132,8 +143,7 @@ export async function make(item: Item, margin: boolean): Promise<void> {
   try {
     const encoded = await convert(item.file!, { crop, start, length, margin }, making.signal);
     if (item.making !== making) return;
-    item.result = { ...encoded, url: URL.createObjectURL(encoded.blob) };
-    item.status = "done";
+    finish(item, encoded);
   } catch (error) {
     if (item.making === making) fail(item, error);
   }

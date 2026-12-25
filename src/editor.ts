@@ -65,7 +65,7 @@ export function createEditor(host: Host) {
     for (let time = -1; dialog.open && time !== wanted;) {
       const target = item;
       time = wanted;
-      const image = await frameAt(target.file!, time, STAGE_PIXELS).catch(() => null);
+      const image = await frameAt(target.id, target.file!, time, STAGE_PIXELS).catch(() => null);
       if (item !== target) time = -1;
       else if (image) {
         drawStage(image);
