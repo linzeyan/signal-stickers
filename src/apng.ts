@@ -154,7 +154,12 @@ export class ApngEncoder {
       chunk("tRNS", alpha),
     ];
     let sequence = 0;
+    let played = 0;
+    let told = 0;
     this.#regions.forEach(({ x, y, width, height, blend, delay, data }, index) => {
+      played += delay;
+      const wait = Math.round(played) - told;
+      told += wait;
       parts.push(
         chunk(
           "fcTL",
@@ -163,7 +168,7 @@ export class ApngEncoder {
           u32(height),
           u32(x),
           u32(y),
-          u16(Math.round(delay)),
+          u16(wait),
           u16(1000),
           [0, blend],
         ),

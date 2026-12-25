@@ -17,6 +17,7 @@ export interface Item extends Size {
   duration: number;
   crop: Rect;
   ratio: RatioMode;
+  onLoad: string;
   start: number;
   length: number;
   poster: ImageBitmap | null;
@@ -40,6 +41,7 @@ export const createItem = (name: string, emoji = ""): Item => ({
   duration: 0,
   crop: { x: 0, y: 0, width: 0, height: 0 },
   ratio: "free",
+  onLoad: "",
   start: 0,
   length: 0,
   poster: null,

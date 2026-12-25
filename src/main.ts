@@ -147,6 +147,7 @@ function append(item: Item) {
 
 async function read(item: Item, file: Blob | Promise<Blob>) {
   await loadItem(item, file);
+  if (item.poster && item.onLoad) crops[item.onLoad]!(item);
   paint(item);
   pump();
 }
@@ -212,10 +213,12 @@ const crops: Record<string, (item: Item) => boolean> = {
 work.addEventListener("click", (event) => {
   const mode = (event.target as HTMLElement).closest<HTMLElement>("[data-crop]")?.dataset.crop;
   if (!mode) return;
+  const loading = items.filter((item) => item.status === "loading");
+  for (const item of loading) item.onLoad = mode;
   const cropped = editable().filter(crops[mode]!);
   cropped.forEach(paint);
   message =
-    mode !== "content"
+    mode !== "content" || loading.length
       ? ""
       : cropped.length
         ? `去掉了 ${cropped.length} 張的透明邊。`

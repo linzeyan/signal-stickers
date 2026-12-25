@@ -20,11 +20,11 @@ function picture(paint: (x: number, y: number) => Color): Uint8ClampedArray {
 const square = (left: number, color: Color) =>
   picture((x, y) => (x >= left && x < left + 8 && y >= 4 && y < 12 ? color : CLEAR));
 
-async function encode(frames: Uint8ClampedArray[], tolerance = 0) {
+async function encode(frames: Uint8ClampedArray[], tolerance = 0, delay = 100) {
   const histogram = new Histogram();
   frames.forEach((frame) => histogram.add(frame));
   const encoder = new ApngEncoder(SIDE, histogram.palette(16), tolerance);
-  for (const frame of frames) await encoder.add(frame, 100);
+  for (const frame of frames) await encoder.add(frame, delay);
   return { bytes: encoder.finish(), counted: encoder.bytes };
 }
 
@@ -48,6 +48,13 @@ test("loops forever, or Signal refuses the file", async () => {
 test("a held picture keeps its time without costing another frame", async () => {
   const { bytes } = await encode([square(0, RED), square(0, RED), square(0, RED), square(4, RED)]);
   expect(decodeIndexed(bytes).frames.map(({ delay }) => delay)).toEqual([0.3, 0.1]);
+});
+
+test("fb20261225b: three seconds stay three seconds when a frame is not a whole millisecond", async () => {
+  const frames = Array.from({ length: 45 }, (_, i) => square(i % 16, RED));
+  const { bytes } = await encode(frames, 0, 3000 / 45);
+  const played = decodeIndexed(bytes).frames.reduce((total, { delay }) => total + delay, 0);
+  expect(played).toBeCloseTo(3, 6);
 });
 
 test("the running size is the real size, because it decides what fits 300 KB", async () => {

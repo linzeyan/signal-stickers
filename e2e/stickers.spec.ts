@@ -106,6 +106,25 @@ test("trimming clear edges makes the drawing as big as it can be", async ({ page
   expect(Math.max(box.right - box.left, box.bottom - box.top)).toBeGreaterThanOrEqual(470);
 });
 
+test("fb20261225a: cropping everything also reaches stickers that are still coming in", async ({
+  page,
+}) => {
+  let arrive = () => {};
+  const arrived = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route("**/files/**", async (route) => {
+    await arrived;
+    await route.continue();
+  });
+  await page.getByLabel("轉 Telegram 貼圖包").fill("TestPack");
+  await page.getByRole("button", { name: "讀取" }).click();
+  await expect(page.locator("#sheet li")).toHaveCount(3);
+  await page.getByRole("button", { name: "去透明邊" }).click();
+  arrive();
+  const { files } = await stickers(page);
+  const { box } = await look(page, files["1-😂.png"]!);
+  expect(Math.max(box.right - box.left, box.bottom - box.top)).toBeGreaterThanOrEqual(470);
+});
+
 test("one picture can be cropped by keyboard, and a GIF trimmed to a moment", async ({ page }) => {
   await choose(page, fixture("photo.jpg"), fixture("ball.gif"));
   await expect(page.locator("#action")).toBeEnabled();
