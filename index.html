@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Signal 貼圖製作：圖片、GIF、Telegram 貼圖包</title>
+    <meta
+      name="description"
+      content="把圖片、GIF 或整個 Telegram 貼圖包，裁好、轉成 Signal 收的格式，打包成一個 ZIP。"
+    />
+    <meta name="theme-color" content="#1d4b3c" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header class="cover">
+      <h1>做一包 Signal 貼圖</h1>
+      <p>圖片在你的裝置上裁切、轉檔，不會上傳。</p>
+    </header>
+
+    <main>
+      <section class="intake" aria-label="加入貼圖">
+        <label id="drop" class="drop">
+          <input id="files" type="file" accept="image/*" multiple />
+          <span class="rack" aria-hidden="true">
+            <svg viewBox="0 0 100 100">
+              <path class="cut" d="M22 18l16 14h24l16-14 4 38a32 30 0 0 1-64 0z" />
+              <path fill="#e9a23b" d="M22 18l16 14h24l16-14 4 38a32 30 0 0 1-64 0z" />
+              <circle cx="39" cy="53" r="4" />
+              <circle cx="61" cy="53" r="4" />
+              <path class="line" d="M43 65q3.5 5 7 0 3.5 5 7 0" />
+            </svg>
+            <svg viewBox="0 0 100 100">
+              <path
+                class="cut"
+                d="M50 84C8 56 16 22 36 22q10 0 14 11 4-11 14-11c20 0 28 34-14 62z"
+              />
+              <path
+                fill="#c8354f"
+                d="M50 84C8 56 16 22 36 22q10 0 14 11 4-11 14-11c20 0 28 34-14 62z"
+              />
+            </svg>
+            <svg viewBox="0 0 100 100">
+              <path
+                class="cut"
+                d="M28 20h44a12 12 0 0 1 12 12v24a12 12 0 0 1-12 12H48L32 84V68h-4a12 12 0 0 1-12-12V32a12 12 0 0 1 12-12z"
+              />
+              <path
+                fill="#2f36c9"
+                d="M28 20h44a12 12 0 0 1 12 12v24a12 12 0 0 1-12 12H48L32 84V68h-4a12 12 0 0 1-12-12V32a12 12 0 0 1 12-12z"
+              />
+              <g fill="#fff">
+                <circle cx="35" cy="44" r="4.5" />
+                <circle cx="50" cy="44" r="4.5" />
+                <circle cx="65" cy="44" r="4.5" />
+              </g>
+            </svg>
+            <svg viewBox="0 0 100 100">
+              <circle class="cut" cx="50" cy="50" r="33" />
+              <circle fill="#3a9a78" cx="50" cy="50" r="33" />
+              <path class="line" d="M35 43q4-6 8 0M57 43q4-6 8 0M36 57a15 15 0 0 0 28 0" />
+            </svg>
+          </span>
+          <span class="drop-label">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span id="drop-title">選擇圖片或 GIF</span>
+          </span>
+          <span class="drop-hint">可以一次選很多張，也可以拖進來或貼上。</span>
+        </label>
+        <form id="telegram" class="telegram" hidden>
+          <label for="pack-link">轉 Telegram 貼圖包</label>
+          <div class="field">
+            <input
+              id="pack-link"
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="t.me/addstickers/…"
+              aria-describedby="pack-note"
+            />
+            <button id="pack-read" class="secondary">讀取</button>
+          </div>
+          <p id="pack-note">
+            貼上貼圖包的分享連結，靜態、動態都可以。貼圖會經過我們的伺服器轉來，不會保存。
+          </p>
+        </form>
+      </section>
+
+      <section id="work" aria-label="這一包貼圖" hidden>
+        <div class="tools">
+          <div class="crop-all" role="group" aria-labelledby="crop-all">
+            <span id="crop-all">全部裁成</span>
+            <button type="button" data-crop="full">完整畫面</button>
+            <button type="button" data-crop="square">正方形</button>
+            <button type="button" data-crop="content">去透明邊</button>
+          </div>
+          <label class="check"
+            ><input id="margin" type="checkbox" checked /><span
+              >四邊留白（Signal 建議）</span
+            ></label
+          >
+          <button type="button" id="clear" class="quiet">全部清掉</button>
+        </div>
+        <ul id="sheet" class="sheet"></ul>
+      </section>
+
+      <details id="guide" class="guide">
+        <summary>下載之後怎麼放進 Signal</summary>
+        <ol>
+          <li>解開 ZIP。</li>
+          <li>
+            在電腦上打開 Signal Desktop，選單列選 File，再選 Create/upload sticker
+            pack。手機版不能建立貼圖包。
+          </li>
+          <li>把解開的圖片全部拖進去。</li>
+          <li>幫每張選一個 emoji。從 Telegram 轉來的，原本的 emoji 就寫在檔名裡。</li>
+          <li>填名稱和作者，上傳後會拿到分享連結。上傳後不能修改，要改就得重做一包。</li>
+        </ol>
+      </details>
+    </main>
+
+    <footer class="colophon">
+      <p>這不是 Signal 或 Telegram 的官方服務。轉別人的貼圖包之前，先確認作者同意。</p>
+      <a href="https://linzeyan.github.io/zh-tw/support/" target="_blank" rel="noopener"
+        >贊助開發</a
+      >
+    </footer>
+
+    <div id="bar" class="bar" hidden>
+      <div class="bar-inner">
+        <p id="status" role="status"></p>
+        <button type="button" id="action" class="primary"></button>
+      </div>
+      <progress id="progress" aria-label="製作進度" value="0" max="1"></progress>
+    </div>
+
+    <dialog id="editor" class="editor" aria-labelledby="editor-name">
+      <header>
+        <h2 id="editor-name"></h2>
+        <span id="position" class="position"></span>
+        <button type="button" id="editor-close" class="icon-button" aria-label="關閉">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </header>
+      <div class="editor-body">
+        <div class="stage">
+          <div id="stage" class="stage-image">
+            <canvas id="stage-canvas"></canvas>
+            <div
+              id="frame"
+              class="frame"
+              autofocus
+              tabindex="0"
+              role="group"
+              aria-label="裁切範圍。方向鍵移動，Shift 加方向鍵改大小。"
+            >
+              <i data-handle="n"></i><i data-handle="s"></i><i data-handle="w"></i
+              ><i data-handle="e"></i><i data-handle="nw"></i><i data-handle="ne"></i
+              ><i data-handle="sw"></i><i data-handle="se"></i>
+            </div>
+          </div>
+        </div>
+        <div class="controls">
+          <fieldset class="segmented">
+            <legend class="visually-hidden">比例</legend>
+            <label><input type="radio" name="ratio" value="free" /><span>自由</span></label>
+            <label><input type="radio" name="ratio" value="square" /><span>正方形</span></label>
+            <label><input type="radio" name="ratio" value="original" /><span>原比例</span></label>
+          </fieldset>
+          <div id="clip" class="clip">
+            <label
+              ><span>從第 <b id="start-value"></b> 秒開始</span
+              ><input id="start" type="range" min="0" step="0.1"
+            /></label>
+            <label
+              ><span>長度 <b id="length-value"></b> 秒</span
+              ><input id="length" type="range" min="0.2" step="0.1"
+            /></label>
+          </div>
+          <figure class="preview">
+            <canvas id="preview" width="352" height="352"></canvas>
+            <figcaption>在 Signal 裡的樣子</figcaption>
+          </figure>
+          <button type="button" id="apply-all" class="secondary">這個裁切套用到全部</button>
+        </div>
+      </div>
+      <footer>
+        <button type="button" id="previous" class="secondary">上一張</button>
+        <button type="button" id="next" class="secondary">下一張</button>
+        <button type="button" id="finish" class="primary">完成</button>
+      </footer>
+    </dialog>
+  </body>
+</html>

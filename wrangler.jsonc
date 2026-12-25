@@ -1,0 +1,14 @@
+{
+  "name": "signal-stickers",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "ALLOWED_ORIGIN": "https://linzeyan.github.io",
+    "TELEGRAM_API": "https://api.telegram.org",
+  },
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "4201", "simple": { "limit": 600, "period": 60 } },
+  ],
+}
